@@ -1,0 +1,1 @@
+{"name":"push-app","private":true,"scripts":{"start":"node server.js"},"dependencies":{"express":"^4.21.0","web-push":"^3.6.7"}}
