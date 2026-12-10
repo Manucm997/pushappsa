@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push Post</title>
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon.png">
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:28rem;margin:auto;padding:1.5rem}
+textarea,input,button{box-sizing:border-box;width:100%;font:inherit;padding:.8rem;margin-bottom:.8rem;border:2px solid #4b7bb0;border-radius:.6rem}
+button{background:#12355b;color:#fff}
+</style></head><body>
+<h1>Push Post</h1>
+<button id="enable">Turn on notifications</button>
+<textarea id="text" rows="4" placeholder="Write your post" aria-label="Post"></textarea>
+<input id="pw" type="password" placeholder="Posting password" aria-label="Posting password">
+<button id="send">Post</button>
+<p id="status" role="status"></p>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $('status').textContent = t;
+$('enable').onclick = async () => {
+  try {
+    if (!('PushManager' in window)) return say('Not supported here. On iPhone, add to Home Screen and open it from there.');
+    if (await Notification.requestPermission() !== 'granted') return say('Notifications are blocked. Allow them in settings.');
+    await navigator.serviceWorker.register('/sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    const key = await (await fetch('/key')).text();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const r = await fetch('/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub) });
+    say(r.ok ? 'Notifications are on' : 'Could not save. Try again.');
+  } catch (e) { say('Could not turn on: ' + e.message); }
+};
+$('send').onclick = async () => {
+  try {
+    const r = await fetch('/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: $('text').value, password: $('pw').value }) });
+    const d = await r.json();
+    if (!r.ok) return say(d.error);
+    $('text').value = '';
+    say('Posted. Sent to ' + d.sent + ' device(s).');
+  } catch (e) { say('Could not post. Check your connection.'); }
+};
+</script></body></html>
