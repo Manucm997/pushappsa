@@ -15,6 +15,8 @@ button{background:#12355b;color:#fff}
 <input id="pw" type="password" placeholder="Posting password" aria-label="Posting password">
 <button id="send">Post</button>
 <p id="status" role="status"></p>
+
+<button id="install" hidden>Install app</button>
 <script>
 const $ = id => document.getElementById(id);
 const say = t => $('status').textContent = t;
@@ -38,5 +40,17 @@ $('send').onclick = async () => {
     $('text').value = '';
     say('Posted. Sent to ' + d.sent + ' device(s).');
   } catch (e) { say('Could not post. Check your connection.'); }
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+
+let installEvent;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installEvent = e;
+  $('install').hidden = false;
+});
+$('install').onclick = async () => {
+  await installEvent.prompt();
+  $('install').hidden = true;
 };
 </script></body></html>
